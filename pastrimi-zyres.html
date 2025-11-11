@@ -1548,6 +1548,7 @@
 
         // Check if user is logged in (company or admin) and update header buttons
         function checkUserAndUpdateHeader() {
+            console.log('[checkUserAndUpdateHeader] Checking user status...');
             const currentUser = localStorage.getItem('currentUser');
             if (currentUser) {
                 try {
@@ -1555,8 +1556,11 @@
                     const isAdmin = user.role === 'admin' || user.email === 'admin@pastro.com' || user.id === 0;
                     const isCompany = !isAdmin && (user.name || user.email);
                     
+                    console.log('[checkUserAndUpdateHeader] User found:', { isAdmin, isCompany, name: user.name, email: user.email });
+                    
                     if (isAdmin || isCompany) {
                         // User is logged in - show Ç'kyçu, hide Kyçu
+                        console.log('[checkUserAndUpdateHeader] User is logged in - showing Ç\'kyçu, hiding Kyçu');
                         const desktopLogoutBtn = document.getElementById('desktopLogoutBtn');
                         const desktopSignInBtn = document.getElementById('desktopSignInBtn');
                         if (desktopLogoutBtn) {
@@ -1643,6 +1647,7 @@
                             }
                         }
                     } else {
+                        console.log('[checkUserAndUpdateHeader] User is not admin or company - showing Kyçu');
                         showSignInButtons();
                     }
                 } catch (e) {
@@ -1650,11 +1655,13 @@
                     showSignInButtons();
                 }
             } else {
+                console.log('[checkUserAndUpdateHeader] No user found - showing Kyçu');
                 showSignInButtons();
             }
         }
         
         function showSignInButtons() {
+            console.log('[showSignInButtons] Showing Kyçu buttons, hiding Ç\'kyçu buttons');
             const desktopLogoutBtn = document.getElementById('desktopLogoutBtn');
             const desktopSignInBtn = document.getElementById('desktopSignInBtn');
             if (desktopLogoutBtn) {
