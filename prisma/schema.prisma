@@ -21,6 +21,7 @@ model User {
   company             Company?
   passwordResetTokens PasswordResetToken[]
   sessions            Session[]
+  serviceRequests     ServiceRequest[]
 
   @@map("users")
 }
@@ -51,6 +52,7 @@ model Company {
   companyCities   CompanyCity[]
   companyServices CompanyService[]
   transactions    Transaction[]
+  serviceRequests ServiceRequest[]
 
   @@map("companies")
 }
@@ -150,4 +152,63 @@ enum CompanyStatus {
   PENDING
   APPROVED
   REJECTED
+}
+
+model ServiceRequest {
+  id              String              @id @default(cuid())
+  userId          String?              // User që bën kërkesën (mund të jetë null për vizitorë)
+  companyId       String               // Kompania për të cilën është kërkesa
+  serviceType     ServiceRequestType  @default(ONE_TIME) // ONE_TIME ose RECURRING
+  status          RequestStatus       @default(PENDING)   // PENDING, ACCEPTED, REJECTED, COMPLETED, CANCELLED
+  
+  // Detajet e kërkesës
+  preferredDate   DateTime?           // Data e preferuar
+  preferredTime   String?              // Ora e preferuar (e.g., "09:00", "14:00")
+  address         String               // Adresa e plotë
+  city            String               // Qyteti
+  numberOfRooms   Int?                 // Numri i dhomave/zonave
+  serviceDetails  String?              // Detaje shtesë për shërbimin
+  specialNotes    String?              // Komente të veçanta nga klienti
+  
+  // Kontakt
+  clientName      String               // Emri i klientit
+  clientEmail     String               // Email i klientit
+  clientPhone     String               // Telefoni i klientit
+  
+  // Çmimi dhe pagesa
+  estimatedPrice  Float?               // Çmimi i vlerësuar nga kompania
+  finalPrice      Float?               // Çmimi përfundimtar
+  paymentMethod   String?              // Metoda e pagesës (cash, card, bank transfer)
+  paid            Boolean              @default(false)
+  
+  // Komunikim
+  companyNotes    String?              // Shënime nga kompania
+  clientRating    Int?                 // Vlerësimi nga klienti (1-5)
+  clientReview    String?              // Komenti i klientit pas shërbimit
+  
+  // Timestamps
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  acceptedAt      DateTime?            // Kur u pranua kërkesa
+  completedAt     DateTime?            // Kur u përfundua shërbimi
+  
+  // Relations
+  user            User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
+  company         Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  
+  @@map("service_requests")
+}
+
+enum ServiceRequestType {
+  ONE_TIME      // Shërbim vetëm një ditë
+  RECURRING     // Shërbim mujor/javor/ditor
+}
+
+enum RequestStatus {
+  PENDING       // Duke pritur përgjigje nga kompania
+  ACCEPTED      // Kompania e ka pranuar
+  REJECTED      // Kompania e ka refuzuar
+  IN_PROGRESS   // Shërbimi është duke u kryer
+  COMPLETED     // Shërbimi u përfundua
+  CANCELLED     // U anulua nga klienti ose kompania
 }

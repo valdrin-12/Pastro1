@@ -1391,11 +1391,84 @@
             );
         
         // Navigate to company details page
+        // Global variable for pending company ID
+        window.pendingCompanyId = null;
+        
+        // Navigate to company details page - show modal first
         function viewCompanyDetails(companyId) {
-            // Store company ID in localStorage to retrieve on detail page
-            localStorage.setItem('viewingCompanyId', companyId.toString());
-            window.location.href = 'company-detail-sq.html';
+            const normalizedId = companyId ? String(companyId).trim() : '';
+            if (!normalizedId) {
+                console.error('[viewCompanyDetails] No company ID provided');
+                return;
+            }
+            
+            console.log('[viewCompanyDetails] Opening company details modal for ID:', normalizedId);
+            window.pendingCompanyId = normalizedId;
+            showCleaningOptionModal(normalizedId);
         }
+        
+        // Show cleaning option modal
+        function showCleaningOptionModal(companyId) {
+            if (!companyId) {
+                console.error('[showCleaningOptionModal] No company ID provided');
+                return;
+            }
+            
+            window.pendingCompanyId = String(companyId).trim();
+            console.log('[showCleaningOptionModal] Showing modal for company ID:', window.pendingCompanyId);
+            
+            const modal = document.getElementById('cleaningOptionModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+            } else {
+                console.error('[showCleaningOptionModal] Modal element not found');
+            }
+        }
+
+        // Close cleaning option modal
+        function closeCleaningOptionModal() {
+            const modal = document.getElementById('cleaningOptionModal');
+            if (modal) {
+                modal.classList.add('hidden');
+            }
+            window.pendingCompanyId = null;
+        }
+
+        // Select cleaning option and navigate to company page
+        function selectCleaningOption(option) {
+            if (!window.pendingCompanyId) {
+                console.error('[selectCleaningOption] No company ID pending. Current value:', window.pendingCompanyId);
+                alert('Gabim: ID e kompanisë nuk u gjet. Ju lutemi provoni përsëri.');
+                return;
+            }
+
+            const normalizedId = String(window.pendingCompanyId).trim();
+            console.log('[selectCleaningOption] Navigating to company:', normalizedId, 'with option:', option);
+
+            // Store the selected option in localStorage (optional, for future use)
+            localStorage.setItem('selectedCleaningOption', option);
+            
+            // Store company ID in localStorage as fallback
+            localStorage.setItem('viewingCompanyId', normalizedId);
+            
+            // Close modal
+            closeCleaningOptionModal();
+            
+            // Navigate to company detail page
+            const isFileProtocol = window.location.protocol === 'file:';
+            if (isFileProtocol) {
+                window.location.href = `company-detail-sq.html?id=${encodeURIComponent(normalizedId)}`;
+            } else {
+                const baseUrl = window.location.origin;
+                window.location.href = `${baseUrl}/company-detail-sq.html?id=${encodeURIComponent(normalizedId)}`;
+            }
+        }
+
+        // Make functions globally accessible
+        window.viewCompanyDetails = viewCompanyDetails;
+        window.showCleaningOptionModal = showCleaningOptionModal;
+        window.closeCleaningOptionModal = closeCleaningOptionModal;
+        window.selectCleaningOption = selectCleaningOption;
 
         // Email Modal Functions
         let currentCompanyEmail = '';
@@ -1756,5 +1829,50 @@
             </div>
         </div>
     </div>
+
+    <!-- Cleaning Option Selection Modal -->
+    <div id="cleaningOptionModal" class="hidden fixed inset-0 bg-black bg-opacity-40 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl max-w-md w-full p-10 relative">
+            <h3 class="text-2xl font-bold text-gray-900 text-center mb-10">Zgidhni Opsionin e Shërbimit</h3>
+            
+            <div class="flex flex-col sm:flex-row gap-4 mb-8">
+                <!-- Monthly/Weekly/Daily Button -->
+                <button 
+                    onclick="selectCleaningOption('recurring')" 
+                    class="flex-1 bg-sky-400 hover:bg-sky-500 text-white font-semibold py-5 px-6 rounded-full transition-all duration-200 transform hover:scale-105 shadow-md"
+                >
+                    Shërbim mujor/javor/ditor
+                </button>
+                
+                <!-- One-day Only Button -->
+                <button 
+                    onclick="selectCleaningOption('one-time')" 
+                    class="flex-1 bg-emerald-400 hover:bg-emerald-500 text-white font-semibold py-5 px-6 rounded-full transition-all duration-200 transform hover:scale-105 shadow-md"
+                >
+                    Shërbim vetëm nje dite
+                </button>
+            </div>
+            
+            <!-- Cancel Link -->
+            <div class="text-center">
+                <button 
+                    onclick="closeCleaningOptionModal()" 
+                    class="text-gray-400 hover:text-gray-600 transition-colors text-sm font-normal"
+                >
+                    Anulo
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Close modal when clicking outside
+        document.addEventListener('click', function(e) {
+            const modal = document.getElementById('cleaningOptionModal');
+            if (e.target === modal) {
+                closeCleaningOptionModal();
+            }
+        });
+    </script>
 </body>
 </html>

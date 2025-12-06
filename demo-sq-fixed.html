@@ -1091,6 +1091,54 @@
                 gap: 0.5rem;
             }
         }
+        
+        /* Service Request Form Modal Styles */
+        #serviceRequestFormModal {
+            z-index: 9999 !important;
+        }
+        
+        #serviceRequestFormModal > div {
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+        
+        /* Custom scrollbar for form content */
+        #serviceRequestFormModal .overflow-y-auto::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        #serviceRequestFormModal .overflow-y-auto::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        
+        #serviceRequestFormModal .overflow-y-auto::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 10px;
+        }
+        
+        #serviceRequestFormModal .overflow-y-auto::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        
+        /* Ensure form is visible on desktop */
+        @media (min-width: 768px) {
+            #serviceRequestFormModal > div {
+                max-width: 48rem; /* max-w-4xl */
+                width: 90%;
+            }
+        }
+        
+        /* Mobile responsive */
+        @media (max-width: 767px) {
+            #serviceRequestFormModal {
+                padding: 0.5rem !important;
+            }
+            
+            #serviceRequestFormModal > div {
+                max-height: 98vh !important;
+                margin: 0.5rem 0 !important;
+            }
+        }
     </style>
 </head>
 <body class="gradient-bg min-h-screen">
@@ -1136,6 +1184,7 @@
                             <!-- Dropdown Menu -->
                             <div id="userDropdownMenu" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
                                 <button id="manageCompanyBtn" onclick="handleManageCompany()" class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors" style="display: block;">Menaxho kompaninë</button>
+                                <a id="serviceRequestsBtn" href="company-requests.html" class="hidden w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors block">Kërkesat e Shërbimit</a>
                                 <button onclick="signOut()" class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors">Ç'kyçu</button>
                             </div>
                         </div>
@@ -3878,6 +3927,9 @@
         }
 
         // Navigate to company details page
+        // Global variable for pending company ID
+        window.pendingCompanyId = null;
+
         function viewCompanyDetails(companyId) {
             // Normalize company ID
             const normalizedId = companyId ? String(companyId).trim() : '';
@@ -3886,21 +3938,11 @@
                 return;
             }
             
-            console.log('[viewCompanyDetails] Opening company details for ID:', normalizedId);
+            console.log('[viewCompanyDetails] Opening company details modal for ID:', normalizedId);
             
-            // Store company ID in localStorage to retrieve on detail page (fallback)
-            localStorage.setItem('viewingCompanyId', normalizedId);
-            
-            // Use query parameter for better URL sharing and consistency
-            // For file:// protocol, use relative path
-            const isFileProtocol = window.location.protocol === 'file:';
-            if (isFileProtocol) {
-                window.location.href = `company-detail-sq.html?id=${encodeURIComponent(normalizedId)}`;
-            } else {
-                // For http://, try to use the same protocol and host
-                const baseUrl = window.location.origin;
-                window.location.href = `${baseUrl}/company-detail-sq.html?id=${encodeURIComponent(normalizedId)}`;
-            }
+            // Store company ID globally and show modal
+            window.pendingCompanyId = normalizedId;
+            showCleaningOptionModal(normalizedId);
         }
         
         // Make function globally accessible
@@ -4492,9 +4534,11 @@
             const userDropdownMenu = document.getElementById('userDropdownMenu');
             const manageCompanyBtn = document.getElementById('manageCompanyBtn') || (userDropdownMenu ? userDropdownMenu.querySelector('button[onclick="handleManageCompany()"]') : null);
             
-            // Show/hide "Menaxho kompaninë" based on user role
+            // Show/hide "Menaxho kompaninë" and "Kërkesat e Shërbimit" based on user role
             function updateDropdownMenu() {
                 const currentUser = localStorage.getItem('currentUser');
+                const serviceRequestsBtn = document.getElementById('serviceRequestsBtn');
+                
                 if (currentUser && manageCompanyBtn) {
                     try {
                         const user = JSON.parse(currentUser);
@@ -4502,12 +4546,20 @@
                         const isCompany = user.role === 'company' || user.role === 'COMPANY' || (user.name && user.role !== 'user' && user.role !== 'USER');
                         const isUser = user.role === 'user' || user.role === 'USER';
                         
-                        // Show "Menaxho kompaninë" for all logged-in users (they can check if they have company in handleManageCompany)
-                        // Hide only if user is not logged in (but this function is only called when user is logged in)
+                        // Show "Menaxho kompaninë" for all logged-in users
                         if (isAdmin || isCompany || isUser) {
                             manageCompanyBtn.style.display = 'block';
                         } else {
                             manageCompanyBtn.style.display = 'none';
+                        }
+                        
+                        // Show "Kërkesat e Shërbimit" only for companies (not for simple users or admin)
+                        if (serviceRequestsBtn) {
+                            if (isCompany && !isAdmin) {
+                                serviceRequestsBtn.classList.remove('hidden');
+                            } else {
+                                serviceRequestsBtn.classList.add('hidden');
+                            }
                         }
                     } catch (e) {
                         console.error('Error updating dropdown menu:', e);
@@ -4548,6 +4600,599 @@
                 });
             }
         })();
+    </script>
+
+    <!-- Cleaning Option Selection Modal -->
+    <div id="cleaningOptionModal" class="hidden fixed inset-0 bg-black bg-opacity-40 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl max-w-md w-full p-10 relative">
+            <h3 class="text-2xl font-bold text-gray-900 text-center mb-10">Zgidhni Opsionin e Shërbimit</h3>
+            
+            <div class="flex flex-col sm:flex-row gap-4 mb-8">
+                <!-- Monthly/Weekly/Daily Button -->
+                <button 
+                    onclick="selectCleaningOption('recurring')" 
+                    class="flex-1 bg-sky-400 hover:bg-sky-500 text-white font-semibold py-5 px-6 rounded-full transition-all duration-200 transform hover:scale-105 shadow-md"
+                >
+                    Shërbim mujor/javor/ditor
+                </button>
+                
+                <!-- One-day Only Button -->
+                <button 
+                    onclick="selectCleaningOption('one-time')" 
+                    class="flex-1 bg-emerald-400 hover:bg-emerald-500 text-white font-semibold py-5 px-6 rounded-full transition-all duration-200 transform hover:scale-105 shadow-md"
+                >
+                    Shërbim vetëm nje dite
+                </button>
+            </div>
+            
+            <!-- Cancel Link -->
+            <div class="text-center">
+                <button 
+                    onclick="closeCleaningOptionModal()" 
+                    class="text-gray-400 hover:text-gray-600 transition-colors text-sm font-normal"
+                >
+                    Anulo
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Service Request Form Modal -->
+    <div id="serviceRequestFormModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-start justify-center p-4 backdrop-blur-sm overflow-y-auto" style="align-items: flex-start; padding-top: 1rem; padding-bottom: 1rem;">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl relative my-4 flex flex-col" style="max-height: 95vh;">
+            <!-- Header - Fixed -->
+            <div class="sticky top-0 bg-white rounded-t-2xl border-b border-gray-200 px-6 md:px-8 py-4 md:py-6 z-10 flex justify-between items-center shadow-sm">
+                <h3 class="text-xl md:text-2xl font-bold text-gray-900">Kërkesë për Shërbim</h3>
+                <button 
+                    onclick="closeServiceRequestForm()" 
+                    class="text-gray-400 hover:text-gray-600 transition-colors p-2 hover:bg-gray-100 rounded-full"
+                    aria-label="Mbyll"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            
+            <!-- Form - Scrollable -->
+            <div class="overflow-y-auto flex-1 px-6 md:px-8 py-4 md:py-6" style="max-height: calc(95vh - 180px);">
+                <form id="serviceRequestForm" onsubmit="submitServiceRequest(event)" class="space-y-6">
+                <!-- Informacione Personale -->
+                <div class="space-y-4">
+                    <h4 class="text-lg font-semibold text-gray-800 border-b pb-2">Informacione Personale</h4>
+                    
+                    <div>
+                        <label for="requestClientName" class="block text-sm font-medium text-gray-700 mb-1">
+                            Emri i plotë *
+                        </label>
+                        <input 
+                            type="text" 
+                            id="requestClientName" 
+                            name="clientName"
+                            required
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            placeholder="Shkruani emrin tuaj"
+                        />
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="requestClientEmail" class="block text-sm font-medium text-gray-700 mb-1">
+                                Email *
+                            </label>
+                            <input 
+                                type="email" 
+                                id="requestClientEmail" 
+                                name="clientEmail"
+                                required
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                placeholder="email@example.com"
+                            />
+                        </div>
+                        
+                        <div>
+                            <label for="requestClientPhone" class="block text-sm font-medium text-gray-700 mb-1">
+                                Telefoni *
+                            </label>
+                            <input 
+                                type="tel" 
+                                id="requestClientPhone" 
+                                name="clientPhone"
+                                required
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                placeholder="+383 44 123 456"
+                            />
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Detajet e Shërbimit -->
+                <div class="space-y-4 pt-4">
+                    <h4 class="text-lg font-semibold text-gray-800 border-b pb-2">Detajet e Shërbimit</h4>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="requestPreferredDate" class="block text-sm font-medium text-gray-700 mb-1">
+                                Data e preferuar *
+                            </label>
+                            <input 
+                                type="date" 
+                                id="requestPreferredDate" 
+                                name="preferredDate"
+                                required
+                                min="" 
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            />
+                        </div>
+                        
+                        <div>
+                            <label for="requestPreferredTime" class="block text-sm font-medium text-gray-700 mb-1">
+                                Ora e preferuar *
+                            </label>
+                            <select 
+                                id="requestPreferredTime" 
+                                name="preferredTime"
+                                required
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            >
+                                <option value="">Zgjedhni orën</option>
+                                <option value="08:00">08:00</option>
+                                <option value="09:00">09:00</option>
+                                <option value="10:00">10:00</option>
+                                <option value="11:00">11:00</option>
+                                <option value="12:00">12:00</option>
+                                <option value="13:00">13:00</option>
+                                <option value="14:00">14:00</option>
+                                <option value="15:00">15:00</option>
+                                <option value="16:00">16:00</option>
+                                <option value="17:00">17:00</option>
+                                <option value="18:00">18:00</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label for="requestCity" class="block text-sm font-medium text-gray-700 mb-1">
+                            Qyteti *
+                        </label>
+                        <input 
+                            type="text" 
+                            id="requestCity" 
+                            name="city"
+                            required
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            placeholder="Prishtina"
+                        />
+                    </div>
+                    
+                    <div>
+                        <label for="requestAddress" class="block text-sm font-medium text-gray-700 mb-1">
+                            Adresa e plotë *
+                        </label>
+                        <textarea 
+                            id="requestAddress" 
+                            name="address"
+                            required
+                            rows="2"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            placeholder="Rruga e Dardanëve, Nr. 15"
+                        ></textarea>
+                    </div>
+                    
+                    <div>
+                        <label for="requestNumberOfRooms" class="block text-sm font-medium text-gray-700 mb-1">
+                            Numri i dhomave/zonave
+                        </label>
+                        <input 
+                            type="number" 
+                            id="requestNumberOfRooms" 
+                            name="numberOfRooms"
+                            min="1"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            placeholder="3"
+                        />
+                    </div>
+                    
+                    <div>
+                        <label for="requestServiceDetails" class="block text-sm font-medium text-gray-700 mb-1">
+                            Detaje shtesë për shërbimin
+                        </label>
+                        <textarea 
+                            id="requestServiceDetails" 
+                            name="serviceDetails"
+                            rows="3"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            placeholder="P.sh., Pastrim i plotë i shtëpisë, duke përfshirë dritaret dhe banjën"
+                        ></textarea>
+                    </div>
+                    
+                    <div>
+                        <label for="requestSpecialNotes" class="block text-sm font-medium text-gray-700 mb-1">
+                            Komente të veçanta
+                        </label>
+                        <textarea 
+                            id="requestSpecialNotes" 
+                            name="specialNotes"
+                            rows="2"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            placeholder="P.sh., Kërkoj që të mos përdoren produkte me klor"
+                        ></textarea>
+                    </div>
+                </div>
+                
+                <!-- Checkbox për kushtet -->
+                <div class="pt-4">
+                    <label class="flex items-start">
+                        <input 
+                            type="checkbox" 
+                            id="requestTerms" 
+                            name="terms"
+                            required
+                            class="mt-1 mr-2 text-blue-600 focus:ring-blue-500"
+                        />
+                        <span class="text-sm text-gray-700">
+                            Pranoj <a href="#" class="text-blue-600 hover:underline">kushtet dhe termet</a> *
+                        </span>
+                    </label>
+                </div>
+                </form>
+            </div>
+            
+            <!-- Footer - Fixed -->
+            <div class="sticky bottom-0 bg-white rounded-b-2xl border-t border-gray-200 px-6 md:px-8 py-4 flex gap-4 shadow-lg">
+                <button 
+                    type="button"
+                    onclick="closeServiceRequestForm()" 
+                    class="flex-1 bg-gray-200 text-gray-700 px-4 md:px-6 py-2 md:py-3 rounded-lg hover:bg-gray-300 transition-colors font-medium text-sm md:text-base"
+                >
+                    Anulo
+                </button>
+                <button 
+                    type="submit"
+                    id="submitRequestBtn"
+                    form="serviceRequestForm"
+                    class="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white px-4 md:px-6 py-2 md:py-3 rounded-lg transition-colors font-medium text-sm md:text-base"
+                >
+                    Dërgo Kërkesën
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Show cleaning option modal
+        function showCleaningOptionModal(companyId) {
+            if (!companyId) {
+                console.error('[showCleaningOptionModal] No company ID provided');
+                return;
+            }
+            
+            window.pendingCompanyId = String(companyId).trim();
+            console.log('[showCleaningOptionModal] Showing modal for company ID:', window.pendingCompanyId);
+            
+            const modal = document.getElementById('cleaningOptionModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+            } else {
+                console.error('[showCleaningOptionModal] Modal element not found');
+            }
+        }
+
+        // Close cleaning option modal
+        function closeCleaningOptionModal() {
+            const modal = document.getElementById('cleaningOptionModal');
+            if (modal) {
+                modal.classList.add('hidden');
+            }
+            window.pendingCompanyId = null;
+        }
+
+        // Select cleaning option
+        function selectCleaningOption(option) {
+            if (!window.pendingCompanyId) {
+                console.error('[selectCleaningOption] No company ID pending. Current value:', window.pendingCompanyId);
+                alert('Gabim: ID e kompanisë nuk u gjet. Ju lutemi provoni përsëri.');
+                return;
+            }
+
+            const normalizedId = String(window.pendingCompanyId).trim();
+            console.log('[selectCleaningOption] Selected option:', option, 'for company:', normalizedId);
+
+            // Store the selected option in localStorage
+            localStorage.setItem('selectedCleaningOption', option);
+            
+            // Close cleaning option modal
+            closeCleaningOptionModal();
+            
+            if (option === 'one-time') {
+                // Nëse zgjedh "Shërbim vetëm nje dite", shfaq formën e kërkesës
+                showServiceRequestForm(normalizedId);
+            } else {
+                // Nëse zgjedh "Shërbim mujor/javor/ditor", navigo direkt në faqen e kompanisë
+                localStorage.setItem('viewingCompanyId', normalizedId);
+                const isFileProtocol = window.location.protocol === 'file:';
+                if (isFileProtocol) {
+                    window.location.href = `company-detail-sq.html?id=${encodeURIComponent(normalizedId)}`;
+                } else {
+                    const baseUrl = window.location.origin;
+                    window.location.href = `${baseUrl}/company-detail-sq.html?id=${encodeURIComponent(normalizedId)}`;
+                }
+            }
+        }
+        
+        // Show service request form
+        function showServiceRequestForm(companyId) {
+            window.pendingCompanyId = companyId;
+            
+            // Pre-fill form nëse përdoruesi është i kyçur
+            const currentUser = localStorage.getItem('currentUser');
+            if (currentUser) {
+                try {
+                    const user = JSON.parse(currentUser);
+                    const nameInput = document.getElementById('requestClientName');
+                    const emailInput = document.getElementById('requestClientEmail');
+                    const phoneInput = document.getElementById('requestClientPhone');
+                    
+                    if (nameInput && user.fullName) nameInput.value = user.fullName;
+                    if (nameInput && !user.fullName && user.firstName && user.lastName) {
+                        nameInput.value = `${user.firstName} ${user.lastName}`;
+                    }
+                    if (emailInput && user.email) emailInput.value = user.email;
+                    // Phone nuk ruhet në user, kështu që e lëmë bosh
+                } catch (e) {
+                    console.error('Error parsing currentUser:', e);
+                }
+            }
+            
+            const formModal = document.getElementById('serviceRequestFormModal');
+            if (formModal) {
+                formModal.classList.remove('hidden');
+            }
+        }
+        
+        // Close service request form
+        function closeServiceRequestForm() {
+            const formModal = document.getElementById('serviceRequestFormModal');
+            if (formModal) {
+                formModal.classList.add('hidden');
+            }
+            // Reset form
+            const form = document.getElementById('serviceRequestForm');
+            if (form) {
+                form.reset();
+            }
+        }
+
+        // Make functions globally accessible
+        window.showCleaningOptionModal = showCleaningOptionModal;
+        window.closeCleaningOptionModal = closeCleaningOptionModal;
+        window.selectCleaningOption = selectCleaningOption;
+
+        // Close modal when clicking outside
+        document.addEventListener('click', function(e) {
+            const modal = document.getElementById('cleaningOptionModal');
+            if (e.target === modal) {
+                closeCleaningOptionModal();
+            }
+            
+            const formModal = document.getElementById('serviceRequestFormModal');
+            if (e.target === formModal) {
+                closeServiceRequestForm();
+            }
+        });
+        
+        // Set minimum date to today
+        document.addEventListener('DOMContentLoaded', function() {
+            const dateInput = document.getElementById('requestPreferredDate');
+            if (dateInput) {
+                const today = new Date().toISOString().split('T')[0];
+                dateInput.setAttribute('min', today);
+            }
+        });
+        
+        // Submit service request form
+        async function submitServiceRequest(event) {
+            event.preventDefault();
+            
+            if (!window.pendingCompanyId) {
+                alert('Gabim: ID e kompanisë nuk u gjet.');
+                return;
+            }
+            
+            const form = event.target;
+            const submitBtn = document.getElementById('submitRequestBtn');
+            if (!submitBtn) {
+                console.error('Submit button not found');
+                return;
+            }
+            
+            const originalText = submitBtn.textContent;
+            
+            // Disable button dhe shfaq loading
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Duke dërguar...';
+            
+            // Mbledh të dhënat nga forma
+            const formData = {
+                companyId: window.pendingCompanyId,
+                serviceType: 'ONE_TIME',
+                preferredDate: document.getElementById('requestPreferredDate').value,
+                preferredTime: document.getElementById('requestPreferredTime').value,
+                address: document.getElementById('requestAddress').value,
+                city: document.getElementById('requestCity').value,
+                numberOfRooms: document.getElementById('requestNumberOfRooms').value ? parseInt(document.getElementById('requestNumberOfRooms').value) : null,
+                serviceDetails: document.getElementById('requestServiceDetails').value || null,
+                specialNotes: document.getElementById('requestSpecialNotes').value || null,
+                clientName: document.getElementById('requestClientName').value,
+                clientEmail: document.getElementById('requestClientEmail').value,
+                clientPhone: document.getElementById('requestClientPhone').value,
+            };
+            
+            // Shto userId nëse përdoruesi është i kyçur
+            const currentUser = localStorage.getItem('currentUser');
+            if (currentUser) {
+                try {
+                    const user = JSON.parse(currentUser);
+                    if (user.id) {
+                        formData.userId = user.id;
+                    }
+                } catch (e) {
+                    console.error('Error parsing currentUser:', e);
+                }
+            }
+            
+            const isFileProtocol = window.location.protocol === 'file:';
+            
+            // Funksion për të ruajtur në localStorage si fallback
+            function saveToLocalStorage(requestData) {
+                try {
+                    let localRequests = localStorage.getItem('localServiceRequests');
+                    if (!localRequests) {
+                        localRequests = '[]';
+                    }
+                    const requests = JSON.parse(localRequests);
+                    
+                    // Shto ID unike dhe timestamp
+                    const newRequest = {
+                        ...requestData,
+                        id: 'local_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+                        status: 'PENDING',
+                        createdAt: new Date().toISOString(),
+                        updatedAt: new Date().toISOString(),
+                        fromLocalStorage: true
+                    };
+                    
+                    requests.push(newRequest);
+                    localStorage.setItem('localServiceRequests', JSON.stringify(requests));
+                    console.log('[submitServiceRequest] Saved to localStorage:', newRequest.id);
+                    return newRequest;
+                } catch (e) {
+                    console.error('Error saving to localStorage:', e);
+                    return null;
+                }
+            }
+            
+            // Provë të dërgojë në API me timeout
+            async function trySubmitToAPI() {
+                const ports = [3000, 3001];
+                const isFileProtocol = window.location.protocol === 'file:';
+                
+                for (const port of ports) {
+                    try {
+                        const apiUrl = isFileProtocol 
+                            ? `http://localhost:${port}/api/service-requests`
+                            : `${window.location.origin}/api/service-requests`;
+                        
+                        console.log('[submitServiceRequest] Trying API on port', port, ':', apiUrl);
+                        
+                        // Shto timeout për fetch
+                        const controller = new AbortController();
+                        const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 sekonda timeout
+                        
+                        const response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify(formData),
+                            mode: 'cors',
+                            credentials: 'omit',
+                            signal: controller.signal,
+                        });
+                        
+                        clearTimeout(timeoutId);
+                        
+                        if (response.ok) {
+                            const data = await response.json();
+                            if (data.success) {
+                                console.log('[submitServiceRequest] Successfully sent to API');
+                                return { success: true, data: data };
+                            } else {
+                                console.log('[submitServiceRequest] API returned error:', data.error);
+                            }
+                        } else {
+                            console.log('[submitServiceRequest] API returned status:', response.status);
+                        }
+                    } catch (error) {
+                        if (error.name === 'AbortError') {
+                            console.log(`[submitServiceRequest] Port ${port} timeout`);
+                        } else {
+                            console.log(`[submitServiceRequest] Port ${port} failed:`, error.message);
+                        }
+                        continue;
+                    }
+                }
+                
+                console.log('[submitServiceRequest] All API attempts failed, using localStorage fallback');
+                return { success: false };
+            }
+            
+            // Provë të dërgojë në API
+            try {
+                const apiResult = await trySubmitToAPI();
+                
+                if (apiResult.success) {
+                    // Sukses - u dërgua në API
+                    alert('Kërkesa u dërgua me sukses! Kompania do t\'ju kontaktojë së shpejti.');
+                    closeServiceRequestForm();
+                    
+                    // Navigo në faqen e kompanisë
+                    const normalizedId = String(window.pendingCompanyId).trim();
+                    localStorage.setItem('viewingCompanyId', normalizedId);
+                    if (isFileProtocol) {
+                        window.location.href = `company-detail-sq.html?id=${encodeURIComponent(normalizedId)}`;
+                    } else {
+                        window.location.href = `${window.location.origin}/company-detail-sq.html?id=${encodeURIComponent(normalizedId)}`;
+                    }
+                } else {
+                    // API nuk është i disponueshëm - ruaj në localStorage
+                    console.log('[submitServiceRequest] Saving to localStorage as fallback');
+                    const savedRequest = saveToLocalStorage(formData);
+                    
+                    if (savedRequest) {
+                        alert('Kërkesa u ruajt lokal. Kompania do t\'ju kontaktojë së shpejti. (Shënim: Për ruajtje në databazë, sigurohuni që serveri Next.js është duke punuar)');
+                        closeServiceRequestForm();
+                        
+                        // Navigo në faqen e kompanisë
+                        const normalizedId = String(window.pendingCompanyId).trim();
+                        localStorage.setItem('viewingCompanyId', normalizedId);
+                        if (isFileProtocol) {
+                            window.location.href = `company-detail-sq.html?id=${encodeURIComponent(normalizedId)}`;
+                        } else {
+                            window.location.href = `${window.location.origin}/company-detail-sq.html?id=${encodeURIComponent(normalizedId)}`;
+                        }
+                    } else {
+                        alert('Gabim në ruajtjen e kërkesës. Ju lutemi provoni përsëri.');
+                        submitBtn.disabled = false;
+                        submitBtn.textContent = originalText;
+                    }
+                }
+            } catch (error) {
+                console.error('[submitServiceRequest] Unexpected error:', error);
+                // Në rast gabimi të papritur, provo të ruajë në localStorage
+                const savedRequest = saveToLocalStorage(formData);
+                if (savedRequest) {
+                    alert('Kërkesa u ruajt lokal. Kompania do t\'ju kontaktojë së shpejti.');
+                    closeServiceRequestForm();
+                    const normalizedId = String(window.pendingCompanyId).trim();
+                    localStorage.setItem('viewingCompanyId', normalizedId);
+                    if (isFileProtocol) {
+                        window.location.href = `company-detail-sq.html?id=${encodeURIComponent(normalizedId)}`;
+                    } else {
+                        window.location.href = `${window.location.origin}/company-detail-sq.html?id=${encodeURIComponent(normalizedId)}`;
+                    }
+                } else {
+                    alert('Gabim në ruajtjen e kërkesës. Ju lutemi provoni përsëri.');
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = originalText;
+                }
+            }
+        }
+        
+        // Make functions globally accessible
+        window.showServiceRequestForm = showServiceRequestForm;
+        window.closeServiceRequestForm = closeServiceRequestForm;
+        window.submitServiceRequest = submitServiceRequest;
     </script>
 </body>
 </html>
