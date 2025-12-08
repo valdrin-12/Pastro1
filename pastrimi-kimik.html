@@ -1450,7 +1450,30 @@
                 return;
             }
             
-            console.log('[viewCompanyDetails] Opening company details modal for ID:', normalizedId);
+            // Kontrollo nëse përdoruesi është admin ose kompani
+            const currentUser = localStorage.getItem('currentUser');
+            let isAdmin = false;
+            let isCompany = false;
+            
+            if (currentUser) {
+                try {
+                    const user = JSON.parse(currentUser);
+                    isAdmin = user.role === 'admin' || user.email === 'admin@pastro.com' || user.id === 0;
+                    isCompany = user.role === 'COMPANY' || user.role === 'company' || user.companyName || user.company || (user.name && !isAdmin);
+                } catch (e) {
+                    console.error('Error parsing currentUser:', e);
+                }
+            }
+            
+            // Nëse është admin ose kompani, navigo direkt në faqen e kompanisë
+            if (isAdmin || isCompany) {
+                localStorage.setItem('viewingCompanyId', normalizedId);
+                window.location.href = `company-detail-sq.html?id=${encodeURIComponent(normalizedId)}`;
+                return;
+            }
+            
+            // Për vizitorët (përdoruesit e pa kyçur), shfaq modal-in me opsionet
+            console.log('[viewCompanyDetails] Visitor - opening company details modal for ID:', normalizedId);
             window.pendingCompanyId = normalizedId;
             showCleaningOptionModal(normalizedId);
         }

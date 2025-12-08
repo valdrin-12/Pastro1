@@ -2333,7 +2333,8 @@
                 password: formData.password, // Keep password for login check
                 role: 'company',
                 type: formData.type,
-                fromDatabase: false // Will be updated if backend save succeeds
+                fromDatabase: false, // Will be updated if backend save succeeds
+                companyName: formData.name // Save company name for easy lookup
             };
             localStorage.setItem('currentUser', JSON.stringify(userForLogin));
             console.log('Auto-logged in user:', userForLogin.email);

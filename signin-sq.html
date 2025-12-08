@@ -476,11 +476,12 @@
                                 firstName: loginData.user.firstName,
                                 lastName: loginData.user.lastName,
                                 fullName: loginData.user.fullName,
-                                name: loginData.user.company?.name || email,
+                                name: loginData.user.company?.name || loginData.user.companyName || email,
                                 role: loginData.user.role.toLowerCase(),
                                 type: 'company',
                                 fromDatabase: true,
-                                company: loginData.user.company
+                                company: loginData.user.company,
+                                companyName: loginData.user.companyName || loginData.user.company?.name // Save companyName for easy lookup
                             };
                             
                             localStorage.setItem('currentUser', JSON.stringify(userForStorage));

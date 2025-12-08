@@ -3938,7 +3938,38 @@
                 return;
             }
             
-            console.log('[viewCompanyDetails] Opening company details modal for ID:', normalizedId);
+            // Kontrollo nëse përdoruesi është admin ose kompani
+            const currentUser = localStorage.getItem('currentUser');
+            let isAdmin = false;
+            let isCompany = false;
+            
+            if (currentUser) {
+                try {
+                    const user = JSON.parse(currentUser);
+                    isAdmin = user.role === 'admin' || user.email === 'admin@pastro.com' || user.id === 0;
+                    isCompany = user.role === 'COMPANY' || user.role === 'company' || user.companyName || user.company || (user.name && !isAdmin);
+                } catch (e) {
+                    console.error('Error parsing currentUser:', e);
+                }
+            }
+            
+            // Nëse është admin ose kompani, navigo direkt në faqen e kompanisë
+            if (isAdmin || isCompany) {
+                console.log('[viewCompanyDetails] Logged in user (admin/company) - navigating directly to company page:', normalizedId);
+                localStorage.setItem('viewingCompanyId', normalizedId);
+                
+                const isFileProtocol = window.location.protocol === 'file:';
+                if (isFileProtocol) {
+                    window.location.href = `company-detail-sq.html?id=${encodeURIComponent(normalizedId)}`;
+                } else {
+                    const baseUrl = window.location.origin;
+                    window.location.href = `${baseUrl}/company-detail-sq.html?id=${encodeURIComponent(normalizedId)}`;
+                }
+                return;
+            }
+            
+            // Për vizitorët (përdoruesit e pa kyçur), shfaq modal-in me opsionet
+            console.log('[viewCompanyDetails] Visitor - opening company details modal for ID:', normalizedId);
             
             // Store company ID globally and show modal
             window.pendingCompanyId = normalizedId;
@@ -4466,19 +4497,47 @@
                     return;
                 }
                 
-                // First check in localStorage
-                let hasCompany = user.companyName || user.company || user.name || 
-                                (user.role === 'company' || user.role === 'COMPANY');
+                let companyId = null;
+                let companyName = null;
                 
-                // Also check in localStorage companies
+                console.log('[handleManageCompany] Searching for company for user:', user.email, 'User object:', user);
+                
+                // First check in localStorage companies
                 const storedCompanies = JSON.parse(localStorage.getItem('pastroCompanies') || '[]');
-                const userCompany = storedCompanies.find(c => c.email === user.email);
+                console.log('[handleManageCompany] Total companies in localStorage:', storedCompanies.length);
+                
+                // Try to find company by email (case-insensitive)
+                const userCompany = storedCompanies.find(c => {
+                    const companyEmail = (c.email || '').toLowerCase().trim();
+                    const userEmail = (user.email || '').toLowerCase().trim();
+                    return companyEmail === userEmail;
+                });
+                
                 if (userCompany) {
-                    hasCompany = true;
+                    companyId = userCompany.id;
+                    companyName = userCompany.name;
+                    console.log('[handleManageCompany] Found company in localStorage by email:', companyName, 'ID:', companyId);
+                } else {
+                    console.log('[handleManageCompany] No company found by email, checking by companyName...');
+                    
+                    // If user has companyName, try to find by name
+                    if (user.companyName) {
+                        const companyByName = storedCompanies.find(c => {
+                            const storedName = (c.name || '').trim();
+                            const userCompanyName = (user.companyName || '').trim();
+                            return storedName === userCompanyName;
+                        });
+                        
+                        if (companyByName) {
+                            companyId = companyByName.id;
+                            companyName = companyByName.name;
+                            console.log('[handleManageCompany] Found company in localStorage by name:', companyName, 'ID:', companyId);
+                        }
+                    }
                 }
                 
                 // If not found locally and user has database ID, try to check in database
-                if (!hasCompany && user.fromDatabase && user.id && window.location.protocol !== 'file:') {
+                if (!companyId && user.fromDatabase && user.id && window.location.protocol !== 'file:') {
                     try {
                         // Try to check company profile from API
                         let apiBase = 'http://localhost:3000';
@@ -4502,7 +4561,9 @@
                         if (profileResponse.ok) {
                             const profileData = await profileResponse.json();
                             if (profileData.success && profileData.company) {
-                                hasCompany = true;
+                                companyId = profileData.company.id;
+                                companyName = profileData.company.name;
+                                console.log('[handleManageCompany] Found company in database:', companyName, 'ID:', companyId);
                             }
                         }
                     } catch (apiError) {
@@ -4511,11 +4572,66 @@
                     }
                 }
                 
-                if (hasCompany) {
-                    // User has a company - redirect to edit company page
-                    window.location.href = 'edit-company-sq.html';
+                // Also check if user.id matches company.id (in case user was auto-logged in after registration)
+                if (!companyId && user.id) {
+                    const companyById = storedCompanies.find(c => String(c.id) === String(user.id));
+                    if (companyById) {
+                        companyId = companyById.id;
+                        companyName = companyById.name;
+                        console.log('[handleManageCompany] Found company in localStorage by ID:', companyName, 'ID:', companyId);
+                    }
+                }
+                
+                // Also check if user has companyName stored (from database registration)
+                if (!companyId && user.companyName) {
+                    const companyByName = storedCompanies.find(c => {
+                        const storedName = (c.name || '').trim();
+                        const userCompanyName = (user.companyName || '').trim();
+                        return storedName.toLowerCase() === userCompanyName.toLowerCase();
+                    });
+                    if (companyByName) {
+                        companyId = companyByName.id;
+                        companyName = companyByName.name;
+                        console.log('[handleManageCompany] Found company by companyName from user object:', companyName, 'ID:', companyId);
+                    }
+                }
+                
+                // Last resort: check all companies and see if any have matching email patterns
+                // This handles cases where email might have slight variations
+                if (!companyId && user.email) {
+                    const userEmailLower = user.email.toLowerCase().trim();
+                    const allMatchingCompanies = storedCompanies.filter(c => {
+                        const companyEmail = (c.email || '').toLowerCase().trim();
+                        return companyEmail === userEmailLower || 
+                               companyEmail.includes(userEmailLower) || 
+                               userEmailLower.includes(companyEmail);
+                    });
+                    
+                    if (allMatchingCompanies.length > 0) {
+                        // Take the first match (most recent if sorted)
+                        const matchedCompany = allMatchingCompanies[0];
+                        companyId = matchedCompany.id;
+                        companyName = matchedCompany.name;
+                        console.log('[handleManageCompany] Found company by email pattern matching:', companyName, 'ID:', companyId);
+                    }
+                }
+                
+                if (companyId) {
+                    // User has a company - navigate to company detail page
+                    console.log('[handleManageCompany] ✅ Navigating to company detail page:', companyId, 'Company:', companyName);
+                    localStorage.setItem('viewingCompanyId', companyId);
+                    
+                    const isFileProtocol = window.location.protocol === 'file:';
+                    if (isFileProtocol) {
+                        window.location.href = `company-detail-sq.html?id=${encodeURIComponent(companyId)}`;
+                    } else {
+                        const baseUrl = window.location.origin;
+                        window.location.href = `${baseUrl}/company-detail-sq.html?id=${encodeURIComponent(companyId)}`;
+                    }
                 } else {
                     // User doesn't have a company - redirect to registration with message
+                    console.error('[handleManageCompany] ❌ No company found for user:', user.email);
+                    console.error('[handleManageCompany] Available companies:', storedCompanies.map(c => ({ email: c.email, name: c.name, id: c.id })));
                     alert('Ju nuk keni regjistruar ende një kompani. Po të ridrejtojmë në faqen e regjistrimit...');
                     window.location.href = 'register-sq.html';
                 }

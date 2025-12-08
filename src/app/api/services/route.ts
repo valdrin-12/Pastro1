@@ -24,16 +24,24 @@ export async function GET(request: NextRequest) {
 
     const res = NextResponse.json({
       success: true,
-      services
+      services: services || []
     })
     res.headers.set('Access-Control-Allow-Origin', '*')
     res.headers.set('Access-Control-Allow-Headers', 'Content-Type')
     res.headers.set('Access-Control-Allow-Methods', 'GET, OPTIONS')
     return res
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error fetching services:', error)
+    console.error('Error details:', {
+      message: error?.message,
+      stack: error?.stack,
+      name: error?.name
+    })
     const res = NextResponse.json(
-      { error: 'Failed to fetch services' },
+      { 
+        error: 'Failed to fetch services',
+        details: process.env.NODE_ENV === 'development' ? error?.message : undefined
+      },
       { status: 500 }
     )
     res.headers.set('Access-Control-Allow-Origin', '*')
