@@ -7,7 +7,11 @@ import { sendEmail } from '@/lib/email'
 const registerSchema = z.object({
   userId: z.string().optional(), // Optional: if provided, user is already logged in
   email: z.string().email().optional(), // Optional if userId is provided
-  password: z.string().min(6).optional(), // Optional if userId is provided
+  password: z.union([
+    z.string().min(6), // Valid password
+    z.literal(''), // Empty string (allowed when userId is provided)
+    z.undefined() // Undefined (allowed when userId is provided)
+  ]).optional(), // Optional if userId is provided
   companyName: z.string().min(2),
   phone: z.string().min(8),
   description: z.string().optional(),
@@ -16,6 +20,16 @@ const registerSchema = z.object({
     serviceId: z.string(),
     price: z.number().positive()
   }))
+}).refine((data) => {
+  // Nëse userId është i dhënë, password nuk është i nevojshëm (mund të jetë bosh ose undefined)
+  if (data.userId) {
+    return true;
+  }
+  // Nëse userId nuk është i dhënë, email dhe password (minimum 6 karaktere) janë të nevojshëm
+  return !!(data.email && data.password && data.password.length >= 6);
+}, {
+  message: 'Email dhe fjalëkalimi (minimum 6 karaktere) janë të nevojshëm kur userId nuk është i dhënë',
+  path: ['password']
 })
 
 export async function POST(request: NextRequest) {
@@ -57,19 +71,14 @@ export async function POST(request: NextRequest) {
         return res
       }
 
-      // Update user role to COMPANY if they were USER
-      if (user.role === 'USER') {
-        user = await prisma.user.update({
-          where: { id: user.id },
-          data: { role: 'COMPANY' },
-          include: { company: true }
-        })
-      }
+      // Mos ndrysho role - useri mbetet USER, por do të ketë kompani
     } else {
       // Legacy flow: create new user and company
-      if (!validatedData.email || !validatedData.password) {
+      // Kontrollo nëse password është i vlefshëm (jo bosh dhe minimum 6 karaktere)
+      const isValidPassword = validatedData.password && validatedData.password.length >= 6;
+      if (!validatedData.email || !isValidPassword) {
         const res = NextResponse.json(
-          { error: 'Email dhe fjalëkalimi janë të nevojshëm për regjistrim të ri' },
+          { error: 'Email dhe fjalëkalimi (minimum 6 karaktere) janë të nevojshëm për regjistrim të ri' },
           { status: 400 }
         )
         res.headers.set('Access-Control-Allow-Origin', '*')
@@ -111,12 +120,12 @@ export async function POST(request: NextRequest) {
       // Hash password
       const hashedPassword = await bcrypt.hash(validatedData.password, 10)
 
-      // Create user
+      // Create user - role mbetet USER (nuk ndryshohet në COMPANY)
       user = await prisma.user.create({
         data: {
           email: validatedData.email,
           password: hashedPassword,
-          role: 'COMPANY'
+          role: 'USER' // Useri mbetet USER edhe pas regjistrimit të kompanisë
         }
       })
       console.log('[register] User created:', user.id, user.email)
@@ -162,15 +171,17 @@ export async function POST(request: NextRequest) {
       const hasCities = validatedData.cities.length > 0
       const hasServices = validatedData.services.length > 0
       
-      // Update user with company name and role
+      // Update user with company name dhe activeProfile
+      // Mos ndrysho role - useri mbetet USER, por activeProfile vendoset në COMPANY
       const updatedUser = await tx.user.update({
         where: { id: user.id },
         data: {
           companyName: validatedData.companyName, // ✅ Ruaj emrin e kompanisë tek useri
-          role: 'COMPANY' // ✅ Update role në COMPANY
+          activeProfile: 'COMPANY' // ✅ Vendos profil aktiv në COMPANY
+          // role mbetet USER - nuk ndryshohet
         }
       })
-      console.log('[register] User updated with company name:', updatedUser.email, 'Company:', validatedData.companyName)
+      console.log('[register] User updated with company name:', updatedUser.email, 'Company:', validatedData.companyName, 'ActiveProfile:', updatedUser.activeProfile)
       
       if (hasCities && hasServices) {
         const updatedCompany = await tx.company.update({
@@ -194,14 +205,17 @@ export async function POST(request: NextRequest) {
     user = result.user
 
     // Fire-and-forget welcome email (do not block the response if it fails)
-    sendEmail({
-      to: validatedData.email,
-      subject: 'Mirë se erdhët në Pastro.com',
-      text: 'Ju jeni regjistruar me sukses ne platformen pastro',
-      html: '<p>Ju jeni regjistruar me sukses ne platformen <strong>Pastro</strong>.</p>'
-    }).catch((e) => {
-      console.warn('Failed to send registration email:', e)
-    })
+    const emailToSend = user.email || validatedData.email
+    if (emailToSend) {
+      sendEmail({
+        to: emailToSend,
+        subject: 'Mirë se erdhët në Pastro.com',
+        text: 'Ju jeni regjistruar me sukses ne platformen pastro',
+        html: '<p>Ju jeni regjistruar me sukses ne platformen <strong>Pastro</strong>.</p>'
+      }).catch((e) => {
+        console.warn('Failed to send registration email:', e)
+      })
+    }
 
     const res = NextResponse.json({
       success: true,

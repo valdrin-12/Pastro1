@@ -16,6 +16,7 @@ model User {
   fullName            String?
   role                UserRole             @default(USER)
   companyName         String?              // Emri i kompanisë ruhet këtu
+  activeProfile       ActiveProfile        @default(PERSONAL) // Profili aktiv: PERSONAL ose COMPANY
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
   company             Company?
@@ -49,6 +50,7 @@ model Company {
   updatedAt       DateTime         @updatedAt
   status          CompanyStatus    @default(PENDING)
   user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscription    Subscription?    // Abonimi i kompanisë për pagesën mujore
   companyCities   CompanyCity[]
   companyServices CompanyService[]
   transactions    Transaction[]
@@ -137,10 +139,32 @@ model PasswordResetToken {
   @@map("password_reset_tokens")
 }
 
+model Subscription {
+  id            String              @id @default(cuid())
+  companyId     String              @unique
+  plan          SubscriptionPlan    @default(MONTHLY)
+  amount        Float               // Shuma e paguar
+  status        SubscriptionStatus  @default(ACTIVE)
+  startDate     DateTime            @default(now())
+  expiresAt     DateTime            // Data e skadimit (30 ditë nga startDate)
+  paymentMethod String?             // Metoda e pagesës (credit_card, bank_transfer, etc.)
+  cardLast4     String?             // 4 shifrat e fundit të kartës
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  company       Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@map("subscriptions")
+}
+
 enum UserRole {
   ADMIN
   COMPANY
   USER
+}
+
+enum ActiveProfile {
+  PERSONAL  // Profil personal i userit
+  COMPANY   // Profil i kompanisë
 }
 
 enum TransactionType {
@@ -152,6 +176,17 @@ enum CompanyStatus {
   PENDING
   APPROVED
   REJECTED
+}
+
+enum SubscriptionPlan {
+  MONTHLY   // Abonim mujor
+  YEARLY    // Abonim vjetor (për të ardhmen)
+}
+
+enum SubscriptionStatus {
+  ACTIVE    // Abonimi është aktiv
+  EXPIRED   // Abonimi ka skaduar
+  CANCELLED // Abonimi u anulua
 }
 
 model ServiceRequest {
