@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import Header from '@/components/layout/Header'
@@ -17,7 +17,7 @@ interface Company {
   services?: any[]
 }
 
-export default function EditCompanyPage() {
+function EditCompanyContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const companyId = searchParams.get('id')
@@ -377,6 +377,25 @@ export default function EditCompanyPage() {
 
       <Footer />
     </div>
+  )
+}
+
+export default function EditCompanyPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-green-50">
+        <Header />
+        <div className="flex items-center justify-center min-h-[60vh]">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+            <p className="mt-4 text-gray-600">Duke ngarkuar...</p>
+          </div>
+        </div>
+        <Footer />
+      </div>
+    }>
+      <EditCompanyContent />
+    </Suspense>
   )
 }
 

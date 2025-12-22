@@ -11,7 +11,12 @@
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
     "oauth:setup": "node setup-oauth.js",
-    "oauth:check": "node check-oauth-config.js"
+    "oauth:check": "node check-oauth-config.js",
+    "docker:start": "./docker-start.sh",
+    "docker:stop": "./docker-stop.sh",
+    "docker:dev": "docker-compose --profile dev up app-dev postgres",
+    "docker:logs": "docker-compose logs -f",
+    "docker:ps": "docker-compose ps"
   },
   "dependencies": {
     "react": "19.1.0",
