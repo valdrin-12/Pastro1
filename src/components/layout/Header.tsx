@@ -3,9 +3,9 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Menu, X, User, ChevronDown, Home, Building2, Sparkles, TreePine, FlaskConical, Car } from 'lucide-react'
+import { Menu, X, User as UserIcon, ChevronDown, Home, Building2, Sparkles, TreePine, FlaskConical, Car } from 'lucide-react'
 
-interface User {
+interface CurrentUser {
   id: string
   email: string
   firstName?: string
@@ -13,10 +13,11 @@ interface User {
   fullName?: string
   role: string
   companyName?: string
+  activeProfile?: string
 }
 
 export default function Header() {
-  const [currentUser, setCurrentUser] = useState<User | null>(null)
+  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [userDropdownOpen, setUserDropdownOpen] = useState(false)
   const router = useRouter()
@@ -149,7 +150,7 @@ export default function Header() {
                   className="flex items-center space-x-2 px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
                 >
                   <div className="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center">
-                    <User className="h-4 w-4 text-gray-600" />
+                    <UserIcon className="h-4 w-4 text-gray-600" />
                   </div>
                   <span className="font-medium">{getUserDisplayName()}</span>
                   <ChevronDown className="h-4 w-4" />

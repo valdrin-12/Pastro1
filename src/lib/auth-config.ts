@@ -4,8 +4,8 @@ import FacebookProvider from 'next-auth/providers/facebook'
 import AppleProvider from 'next-auth/providers/apple'
 import bcrypt from 'bcryptjs'
 import prisma from '@/lib/prisma'
-import { UserRole } from '@prisma/client'
 import type { NextAuthOptions } from 'next-auth'
+import { UserRole } from '@prisma/client'
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -94,7 +94,7 @@ export const authOptions: NextAuthOptions = {
                 firstName,
                 lastName,
                 fullName,
-                role: 'USER'
+                role: UserRole.USER
               },
               include: { company: true }
             })
@@ -135,8 +135,8 @@ export const authOptions: NextAuthOptions = {
     }
   },
   pages: {
-    signIn: '/signin-sq.html',
-    error: '/signin-sq.html'
+    signIn: '/auth/signin',
+    error: '/auth/signin'
   }
 }
 

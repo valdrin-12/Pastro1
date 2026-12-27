@@ -304,26 +304,25 @@ export default function ServiceRequestFormModal({
               />
             </div>
           </div>
-        </form>
 
-        {/* Fixed Footer */}
-        <div className="sticky bottom-0 bg-white border-t border-gray-200 px-6 py-4 rounded-b-2xl flex items-center justify-end space-x-4">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-6 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-          >
-            Anulo
-          </button>
-          <button
-            type="submit"
-            onClick={handleSubmit}
-            disabled={isSubmitting}
-            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isSubmitting ? 'Duke dërguar...' : 'Dërgo Kërkesën'}
-          </button>
-        </div>
+          {/* Fixed Footer - Inside form for proper submit behavior */}
+          <div className="sticky bottom-0 bg-white border-t border-gray-200 px-6 py-4 rounded-b-2xl flex items-center justify-end space-x-4 -mx-6 -mb-5 mt-5">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-6 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+            >
+              Anulo
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isSubmitting ? 'Duke dërguar...' : 'Dërgo Kërkesën'}
+            </button>
+          </div>
+        </form>
       </div>
 
       <style jsx>{`

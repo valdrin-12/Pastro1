@@ -1,30 +1,29 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { z } from 'zod'
+import { CompanyStatus } from '@prisma/client'
 
 const updateStatusSchema = z.object({
-  status: z.string().transform((val) => val.toUpperCase()),
+  status: z.enum(['APPROVED', 'REJECTED']),
   reason: z.string().optional()
-}).refine((data) => ['APPROVED', 'REJECTED'].includes(data.status), {
-  message: 'Status must be APPROVED or REJECTED'
 })
 
 export async function OPTIONS() {
   return NextResponse.json({}, {
     headers: {
       'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'PUT, OPTIONS',
+      'Access-Control-Allow-Methods': 'PATCH, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
     }
   });
 }
 
-export async function PUT(
+export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = params
+    const { id } = await params
     const body = await request.json()
     const validatedData = updateStatusSchema.parse(body)
 
@@ -32,7 +31,7 @@ export async function PUT(
     const company = await prisma.company.update({
       where: { id },
       data: {
-        status: validatedData.status,
+        status: validatedData.status as CompanyStatus,
         isActive: validatedData.status === 'APPROVED'
       },
       include: {

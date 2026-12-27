@@ -1,26 +1,30 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { sendEmail } from '@/lib/email'
 import { z } from 'zod'
+import { createCorsOptionsResponse, corsErrorResponse, corsJsonResponse } from '@/lib/cors'
+import { apiLimiter } from '@/lib/rate-limit'
 
 const contactSchema = z.object({
   to: z.string().email(),
   from: z.string().email(),
-  message: z.string().min(10),
-  companyName: z.string().optional()
+  message: z.string().min(10).max(5000),
+  companyName: z.string().max(255).optional()
 })
 
-export async function OPTIONS() {
-  return NextResponse.json({}, {
-    headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
-    }
-  });
+export async function OPTIONS(request: NextRequest) {
+  return createCorsOptionsResponse(request)
 }
 
 export async function POST(request: NextRequest) {
   try {
+    // Rate limiting
+    if (!apiLimiter.isAllowed(request)) {
+      return corsErrorResponse(
+        'Rate limit exceeded. Try again later.',
+        request,
+        429
+      )
+    }
     const body = await request.json()
     const validatedData = contactSchema.parse(body)
 

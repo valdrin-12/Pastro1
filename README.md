@@ -1,79 +1,83 @@
-# 🧹 Pastro.com - Portali i Shërbimeve të Pastrimit për Kosovën
+# 🧹 Pastro.com - Portali i Shërbimeve të Pastrimit
 
 Aplikacion web për lidhjen e klientëve me kompani profesionale pastrimi nëpër qytetet e Kosovës.
 
-## 🚀 Quick Start me Docker
+## 🚀 Quick Start
 
 ### Kërkesat
-- Docker Desktop (instaluar dhe running)
+- Node.js 18+
 - Git
+- Supabase Account (https://supabase.com)
+- Render Account (https://render.com)
 
-### Hapat
+### Setup Lokal
 
-1. **Klononi repositorin:**
+1. **Clone repository:**
 ```bash
-git clone https://github.com/TU_USERNAME/pastro-com-full.git
+git clone <repo-url>
 cd pastro-com-full
+npm install
 ```
 
-2. **Startoni me Docker:**
+2. **Setup environment variables (.env.local):**
 ```bash
-docker-compose up -d
+# Supabase
+DATABASE_URL="postgresql://user:password@db.supabase.co:5432/postgres"
+DIRECT_URL="postgresql://user:password@db.supabase.co:5432/postgres"
+
+# NextAuth
+NEXTAUTH_SECRET=your-secret-key
+NEXTAUTH_URL=http://localhost:3000
+
+# Email (Gmail, SendGrid, ose Mailgun)
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=your-email@gmail.com
+SMTP_PASS=your-app-password
+EMAIL_FROM=noreply@pastro.com
+
+# CORS
+ALLOWED_ORIGINS=http://localhost:3000,https://pastro.com
 ```
 
-3. **Setup database:**
+3. **Push database schema:**
 ```bash
-docker-compose exec app prisma db push --skip-generate
+npx prisma db push
+npx prisma db seed
 ```
 
-4. **Hapni browser:**
-```
-http://localhost:3000/demo-sq-fixed.html
+4. **Start development:**
+```bash
+npm run dev
 ```
 
-**Gati!** 🎉
+Aplikacioni do jetë në `http://localhost:3000`
 
 ## 📚 Dokumentacion
 
-- **`QUICK_START.md`** - Start i shpejtë (5 minuta)
-- **`DEPLOYMENT_GUIDE.md`** - Udhëzues i plotë për deploy
-- **`DOCKER_GUIDE.md`** - Detaje për Docker
-- **`DOCKER_DESKTOP_GUIDE.md`** - Si të përdorësh Docker Desktop
+- **Prisma**: `prisma/schema.prisma`
+- **API Routes**: `src/app/api/`
+- **Components**: `src/components/`
 
 ## 🛠️ Teknologjitë
 
 - **Next.js 15** - React framework
-- **PostgreSQL** - Database
+- **Supabase PostgreSQL** - Database
 - **Prisma** - ORM
-- **Docker** - Containerization
 - **NextAuth.js** - Authentication
+- **Tailwind CSS** - Styling
+- **React Hook Form** - Forms
+- **Zod** - Validation
 
-## 📋 Komanda të Dobishme
+## 🚀 Deployment në Render
 
-```bash
-# Start
-docker-compose up -d
+1. Push në GitHub
+2. Connect repo në Render.com
+3. Add environment variables
+4. Deploy!
 
-# Stop
-docker-compose down
-
-# Logs
-docker-compose logs -f app
-
-# Status
-docker-compose ps
-
-# Database push
-docker-compose exec app prisma db push --skip-generate
-```
-
-## 🌐 URL të Disponueshëm
-
-- `http://localhost:3000/demo-sq-fixed.html` - Faqja kryesore
-- `http://localhost:3000/register-sq.html` - Regjistrim kompani
-- `http://localhost:3000/signin-sq.html` - Login
-- `http://localhost:3000/admin-approve-sq.html` - Admin panel
+Shih `DEPLOYMENT.md` për detaje
 
 ## 📝 License
 
-ISC
+MIT

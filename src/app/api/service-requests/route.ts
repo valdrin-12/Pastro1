@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { z } from 'zod'
+import { ServiceType, RequestStatus } from '@prisma/client'
 
 // Schema për validim
 const createServiceRequestSchema = z.object({
   companyId: z.string().min(1, 'ID e kompanisë është e detyrueshme'),
-  serviceType: z.enum(['ONE_TIME', 'RECURRING']).default('ONE_TIME'),
+  serviceType: z.nativeEnum(ServiceType).default(ServiceType.ONE_TIME),
   preferredDate: z.string().optional(), // Do të konvertohet në DateTime
   preferredTime: z.string().optional(),
   address: z.string().min(5, 'Adresa duhet të jetë të paktën 5 karaktere'),
@@ -165,7 +166,7 @@ export async function POST(request: NextRequest) {
         clientName: validatedData.clientName,
         clientEmail: validatedData.clientEmail,
         clientPhone: validatedData.clientPhone,
-        status: 'PENDING',
+        status: RequestStatus.PENDING,
       },
       include: {
         company: {

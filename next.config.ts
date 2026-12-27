@@ -1,15 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Enable standalone output për Docker
+  // Standalone output për Render
   output: 'standalone',
   
-  // Disable ESLint during builds (for Docker)
+  // ESLint & TypeScript
   eslint: {
     ignoreDuringBuilds: true,
   },
-  
-  // Disable TypeScript errors during builds (for Docker)
   typescript: {
     ignoreBuildErrors: true,
   },
@@ -26,6 +24,29 @@ const nextConfig: NextConfig = {
         hostname: '**',
       },
     ],
+  },
+
+  // Headers për Security
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          {
+            key: 'X-Content-Type-Options',
+            value: 'nosniff',
+          },
+          {
+            key: 'X-Frame-Options',
+            value: 'SAMEORIGIN',
+          },
+          {
+            key: 'X-XSS-Protection',
+            value: '1; mode=block',
+          },
+        ],
+      },
+    ];
   },
 };
 

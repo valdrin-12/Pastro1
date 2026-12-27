@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth-config'
 import prisma from '@/lib/prisma'
+import { TransactionType } from '@prisma/client'
 
 export async function GET(request: NextRequest) {
   try {
@@ -83,10 +84,18 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    const transactionType = type.toUpperCase() as TransactionType
+    if (!['INCOME', 'EXPENSE'].includes(transactionType)) {
+      return NextResponse.json(
+        { error: 'Invalid transaction type. Must be INCOME or EXPENSE' },
+        { status: 400 }
+      )
+    }
+
     const transaction = await prisma.transaction.create({
       data: {
         companyId: company.id,
-        type: type.toUpperCase(),
+        type: transactionType,
         amount: parseFloat(amount),
         description,
         date: date ? new Date(date) : new Date()

@@ -224,13 +224,28 @@ export default function CompanyRegisterPage() {
         })
         .filter(s => s !== null)
 
+      // Check if user is logged in
+      let userId: string | undefined
+      if (typeof window !== 'undefined') {
+        const currentUser = localStorage.getItem('currentUser')
+        if (currentUser) {
+          try {
+            const user = JSON.parse(currentUser)
+            userId = user.id
+          } catch (e) {
+            console.error('Error parsing currentUser:', e)
+          }
+        }
+      }
+
       const payload = {
-        name: formData.companyName,
-        email: formData.email,
-        password: formData.password,
+        userId,
+        companyName: formData.companyName,
+        email: userId ? undefined : formData.email, // Only send email if not logged in
+        password: userId ? undefined : formData.password, // Only send password if not logged in
         phone: formData.phone,
         description: formData.description,
-        cityIds,
+        cities: cityIds,
         services: servicePayloads,
         providerType: formData.providerType
       }

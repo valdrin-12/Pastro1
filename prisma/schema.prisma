@@ -1,11 +1,59 @@
 generator client {
-  provider      = "prisma-client-js"
-  binaryTargets = ["native", "linux-musl-arm64-openssl-3.0.x", "linux-musl-arm64-openssl-1.1.x"]
+  provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// Enums for PostgreSQL
+enum UserRole {
+  ADMIN
+  COMPANY
+  USER
+}
+
+enum ActiveProfile {
+  PERSONAL
+  COMPANY
+}
+
+enum CompanyStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+enum SubscriptionPlan {
+  MONTHLY
+  YEARLY
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  EXPIRED
+  CANCELLED
+}
+
+enum ServiceType {
+  ONE_TIME
+  RECURRING
+}
+
+enum RequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
 }
 
 model User {
@@ -16,8 +64,8 @@ model User {
   lastName            String?
   fullName            String?
   role                UserRole             @default(USER)
-  companyName         String?              // Emri i kompanisë ruhet këtu
-  activeProfile       ActiveProfile        @default(PERSONAL) // Profili aktiv: PERSONAL ose COMPANY
+  companyName         String?
+  activeProfile       ActiveProfile        @default(PERSONAL)
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
   company             Company?
@@ -51,7 +99,7 @@ model Company {
   updatedAt       DateTime         @updatedAt
   status          CompanyStatus    @default(PENDING)
   user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  subscription    Subscription?    // Abonimi i kompanisë për pagesën mujore
+  subscription    Subscription?
   companyCities   CompanyCity[]
   companyServices CompanyService[]
   transactions    Transaction[]
@@ -141,110 +189,63 @@ model PasswordResetToken {
 }
 
 model Subscription {
-  id            String              @id @default(cuid())
-  companyId     String              @unique
-  plan          SubscriptionPlan    @default(MONTHLY)
-  amount        Float               // Shuma e paguar
-  status        SubscriptionStatus  @default(ACTIVE)
-  startDate     DateTime            @default(now())
-  expiresAt     DateTime            // Data e skadimit (30 ditë nga startDate)
-  paymentMethod String?             // Metoda e pagesës (credit_card, bank_transfer, etc.)
-  cardLast4     String?             // 4 shifrat e fundit të kartës
-  createdAt     DateTime            @default(now())
-  updatedAt     DateTime            @updatedAt
-  company       Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  id            String             @id @default(cuid())
+  companyId     String             @unique
+  plan          SubscriptionPlan   @default(MONTHLY)
+  amount        Float
+  status        SubscriptionStatus @default(ACTIVE)
+  startDate     DateTime           @default(now())
+  expiresAt     DateTime
+  paymentMethod String?
+  cardLast4     String?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  company       Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   @@map("subscriptions")
 }
 
-enum UserRole {
-  ADMIN
-  COMPANY
-  USER
-}
-
-enum ActiveProfile {
-  PERSONAL  // Profil personal i userit
-  COMPANY   // Profil i kompanisë
-}
-
-enum TransactionType {
-  INCOME
-  EXPENSE
-}
-
-enum CompanyStatus {
-  PENDING
-  APPROVED
-  REJECTED
-}
-
-enum SubscriptionPlan {
-  MONTHLY   // Abonim mujor
-  YEARLY    // Abonim vjetor (për të ardhmen)
-}
-
-enum SubscriptionStatus {
-  ACTIVE    // Abonimi është aktiv
-  EXPIRED   // Abonimi ka skaduar
-  CANCELLED // Abonimi u anulua
-}
-
 model ServiceRequest {
-  id              String              @id @default(cuid())
-  userId          String?              // User që bën kërkesën (mund të jetë null për vizitorë)
-  companyId       String               // Kompania për të cilën është kërkesa
-  serviceType     ServiceRequestType  @default(ONE_TIME) // ONE_TIME ose RECURRING
-  status          RequestStatus       @default(PENDING)   // PENDING, ACCEPTED, REJECTED, COMPLETED, CANCELLED
-  
-  // Detajet e kërkesës
-  preferredDate   DateTime?           // Data e preferuar
-  preferredTime   String?              // Ora e preferuar (e.g., "09:00", "14:00")
-  address         String               // Adresa e plotë
-  city            String               // Qyteti
-  numberOfRooms   Int?                 // Numri i dhomave/zonave
-  serviceDetails  String?              // Detaje shtesë për shërbimin
-  specialNotes    String?              // Komente të veçanta nga klienti
-  
-  // Kontakt
-  clientName      String               // Emri i klientit
-  clientEmail     String               // Email i klientit
-  clientPhone     String               // Telefoni i klientit
-  
-  // Çmimi dhe pagesa
-  estimatedPrice  Float?               // Çmimi i vlerësuar nga kompania
-  finalPrice      Float?               // Çmimi përfundimtar
-  paymentMethod   String?              // Metoda e pagesës (cash, card, bank transfer)
-  paid            Boolean              @default(false)
-  
-  // Komunikim
-  companyNotes    String?              // Shënime nga kompania
-  clientRating    Int?                 // Vlerësimi nga klienti (1-5)
-  clientReview    String?              // Komenti i klientit pas shërbimit
-  
+  id             String        @id @default(cuid())
+  userId         String?
+  companyId      String
+  serviceType    ServiceType   @default(ONE_TIME)
+  status         RequestStatus @default(PENDING)
+
+  // Request details
+  preferredDate  DateTime?
+  preferredTime  String?
+  address        String
+  city           String
+  numberOfRooms  Int?
+  serviceDetails String?
+  specialNotes   String?
+
+  // Contact
+  clientName  String
+  clientEmail String
+  clientPhone String
+
+  // Pricing and payment
+  estimatedPrice Float?
+  finalPrice     Float?
+  paymentMethod  String?
+  paid           Boolean @default(false)
+
+  // Communication
+  companyNotes String?
+  clientRating Int?
+  clientReview String?
+
   // Timestamps
-  createdAt       DateTime             @default(now())
-  updatedAt       DateTime             @updatedAt
-  acceptedAt      DateTime?            // Kur u pranua kërkesa
-  completedAt     DateTime?            // Kur u përfundua shërbimi
-  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  acceptedAt  DateTime?
+  completedAt DateTime?
+
   // Relations
-  user            User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
-  company         Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  
+  user    User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
   @@map("service_requests")
-}
-
-enum ServiceRequestType {
-  ONE_TIME      // Shërbim vetëm një ditë
-  RECURRING     // Shërbim mujor/javor/ditor
-}
-
-enum RequestStatus {
-  PENDING       // Duke pritur përgjigje nga kompania
-  ACCEPTED      // Kompania e ka pranuar
-  REJECTED      // Kompania e ka refuzuar
-  IN_PROGRESS   // Shërbimi është duke u kryer
-  COMPLETED     // Shërbimi u përfundua
-  CANCELLED     // U anulua nga klienti ose kompania
 }

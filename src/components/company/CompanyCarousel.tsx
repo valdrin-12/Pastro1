@@ -3,13 +3,7 @@
 import { useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import CompanyCard from './CompanyCard'
-
-interface Company {
-  id: string
-  name: string
-  logo?: string
-  [key: string]: any
-}
+import type { Company } from '@/types'
 
 interface CompanyCarouselProps {
   companies: Company[]

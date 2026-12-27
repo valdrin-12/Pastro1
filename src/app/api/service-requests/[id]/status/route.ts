@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { z } from 'zod'
+import { RequestStatus } from '@prisma/client'
 
 // Schema për validim
 const updateStatusSchema = z.object({
-  status: z.enum(['PENDING', 'ACCEPTED', 'REJECTED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED']),
+  status: z.nativeEnum(RequestStatus),
   estimatedPrice: z.number().optional(),
   companyNotes: z.string().optional(),
 })
@@ -12,10 +13,10 @@ const updateStatusSchema = z.object({
 // PATCH - Përditëso statusin e kërkesës
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const requestId = params.id
+    const { id: requestId } = await params
     const body = await request.json()
 
     // Validim të dhënash

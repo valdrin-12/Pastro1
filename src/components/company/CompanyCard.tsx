@@ -2,20 +2,8 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Phone, Mail, MapPin, Building2 } from 'lucide-react'
-
-interface Company {
-  id: string
-  name: string
-  email?: string
-  phone?: string
-  description?: string
-  logo?: string
-  cities?: string[] | { name: string }[]
-  services?: { name: string; price?: number }[]
-  rating?: number
-  reviewCount?: number
-}
+import { Phone, Mail, MapPin } from 'lucide-react'
+import type { Company } from '@/types'
 
 interface CompanyCardProps {
   company: Company

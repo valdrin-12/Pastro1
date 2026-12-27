@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
+import { CompanyStatus } from '@prisma/client'
 
 export async function OPTIONS() {
   return NextResponse.json({}, {
@@ -20,9 +21,10 @@ export async function GET(request: NextRequest) {
     console.log('[admin/companies] Fetching companies with filter:', statusFilter || 'all')
 
     // Build where clause
-    const where: any = {}
-    if (statusFilter && ['PENDING', 'APPROVED', 'REJECTED'].includes(statusFilter.toUpperCase())) {
-      where.status = statusFilter.toUpperCase()
+    const where: { status?: CompanyStatus } = {}
+    const upperStatus = statusFilter?.toUpperCase()
+    if (upperStatus && ['PENDING', 'APPROVED', 'REJECTED'].includes(upperStatus)) {
+      where.status = upperStatus as CompanyStatus
       console.log('[admin/companies] Filtering by status:', where.status)
     }
 
@@ -92,9 +94,9 @@ export async function GET(request: NextRequest) {
     let stats = { pending: 0, approved: 0, rejected: 0 }
     try {
       const [pending, approved, rejected] = await Promise.all([
-        prisma.company.count({ where: { status: 'PENDING' } as any }),
-        prisma.company.count({ where: { status: 'APPROVED' } as any }),
-        prisma.company.count({ where: { status: 'REJECTED' } as any })
+        prisma.company.count({ where: { status: CompanyStatus.PENDING } }),
+        prisma.company.count({ where: { status: CompanyStatus.APPROVED } }),
+        prisma.company.count({ where: { status: CompanyStatus.REJECTED } })
       ])
       stats = { pending, approved, rejected }
     } catch (_e) {

@@ -1,0 +1,49 @@
+# Render Blueprint for Pastro.com
+# Deploy with: https://render.com/docs/blueprint-spec
+
+services:
+  - type: web
+    name: pastro-com
+    runtime: node
+    region: frankfurt # Closest to Kosovo
+    plan: free # Change to 'starter' or higher for production
+    buildCommand: npm ci && npx prisma generate && npm run build
+    startCommand: npm run start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false # Set manually in Render dashboard
+      - key: DIRECT_URL
+        sync: false # Set manually in Render dashboard
+      - key: NEXTAUTH_URL
+        sync: false # Set to your Render URL (e.g., https://pastro-com.onrender.com)
+      - key: NEXTAUTH_SECRET
+        generateValue: true # Render will auto-generate a secure value
+      - key: JWT_SECRET
+        generateValue: true
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: FACEBOOK_CLIENT_ID
+        sync: false
+      - key: FACEBOOK_CLIENT_SECRET
+        sync: false
+      - key: APPLE_CLIENT_ID
+        sync: false
+      - key: APPLE_CLIENT_SECRET
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: EMAIL_FROM
+        value: "Pastro.com <noreply@pastro.com>"
+      - key: WEATHER_API_KEY
+        sync: false

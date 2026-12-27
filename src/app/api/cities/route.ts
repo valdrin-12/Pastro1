@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
+import { addPublicCorsHeaders, optionsPublic } from '@/lib/cors-helpers'
 
 export async function GET() {
   try {
@@ -13,29 +14,19 @@ export async function GET() {
       success: true,
       cities
     })
-    // CORS headers for demo static pages (file:// origin)
-    res.headers.set('Access-Control-Allow-Origin', '*')
-    res.headers.set('Access-Control-Allow-Headers', 'Content-Type')
-    res.headers.set('Access-Control-Allow-Methods', 'GET, OPTIONS')
-    return res
+    
+    return addPublicCorsHeaders(res)
   } catch (error) {
     console.error('Error fetching cities:', error)
     const res = NextResponse.json(
       { error: 'Failed to fetch cities' },
       { status: 500 }
     )
-    res.headers.set('Access-Control-Allow-Origin', '*')
-    res.headers.set('Access-Control-Allow-Headers', 'Content-Type')
-    res.headers.set('Access-Control-Allow-Methods', 'GET, OPTIONS')
-    return res
+    return addPublicCorsHeaders(res)
   }
 }
 
-// Preflight for CORS from file:// demo pages
+// Preflight for CORS
 export async function OPTIONS() {
-  const res = new NextResponse(null, { status: 204 })
-  res.headers.set('Access-Control-Allow-Origin', '*')
-  res.headers.set('Access-Control-Allow-Headers', 'Content-Type')
-  res.headers.set('Access-Control-Allow-Methods', 'GET, OPTIONS')
-  return res
+  return optionsPublic()
 }
